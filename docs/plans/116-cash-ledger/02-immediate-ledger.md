@@ -7,23 +7,21 @@
 - Float line at open, in the same transaction as the open (D2).
 - R, takings and correction at close, in the same transaction as the close (D4).
 - Budget required and cost centre optional at opening (D6).
-- Entry locks: transfer lines cannot be given a budget, re-priced or deleted (D3); existing register locks kept.
+- Entry locks: transfer lines cannot be edited (label excepted) or deleted (D3, D14); existing register locks kept.
 - D5: registers opened before this step close with R = 0; closed but not booked ones keep a Book action, budget picked then.
 - D11 for existing flows: sale, close (and any register-closing path) lock the register row and re-check inside the transaction.
-- D13 marker column, D14 locks, D15 edition close, D16 budget and cost-centre delete, D17 account type, D19 `SANS EFFET` / `INTERNE`.
+- D13 marker column, D14 locks, D15 edition close, D16 budget and cost-centre delete, D17 account type, D19 `SANS EFFET` / `INTERNE`, D20 unassigned query, D21 imports.
 - D12: the bank import never deletes entries with a `cashRegisterId`; carry-over refuses while the source edition has an open register.
 
 Out of scope: moves (step 4), checkpoints (step 5), dashboard (step 3), till UI.
 
 ## Open questions
 
-- Q2.2a D19: which lines carry `SANS EFFET` / `INTERNE`? Recommended: transfers only; takings and corrections keep the budget picked at opening (takings in `SANS EFFET` would remove the event's revenue from its budget). An open float then shows as spending in `SANS EFFET` until close.
-- Q2.2b C10: takings and corrections without a cost centre vanish from the cost-centre split. Recommended: fix the filter so null counterparties count (already booked lines reappear, so the split rises once). Alternative: require a cost centre at opening.
-- Q2.2c D19: both are found by name, unique per edition but editable and deletable, and carry-over skips a budget with no budget line, so `SANS EFFET` may be missing in a new edition. Recommended: refuse to open a register, with a message naming what is missing. Confirm both exist on the restored production snapshot.
-- Q2.8 C7: stop `refreshCarryOver` from rewriting opening entries while the source edition has an open register; protect register lines whose author was deleted; refuse `import-workbook --force` on an edition with register lines. Recommended: all three.
+None. Settled by D13–D21 (README).
 
 ## Gates
 
+- `SANS EFFET` and `INTERNE` exist in the current edition on the restored production snapshot.
 - Before executing: the user has lifted the event hold; every session and register of the event is closed.
 - Oracle clean on a restored production snapshot before and after the migration; unrelated balances unchanged.
 - Transfer lines of a closed register sum to zero; its takings equal its CASH sales; its net ledger effect equals counted + take-outs − float − top-ups (float and top-ups only, in this step).
@@ -31,13 +29,15 @@ Out of scope: moves (step 4), checkpoints (step 5), dashboard (step 3), till UI.
 
 ## Manual pass
 
-- Open a register: vault balance drops by the float; the line is in the journal with no budget.
+- Open a register: vault balance drops by the float; the line is in the journal with `SANS EFFET` / `INTERNE`.
 - Sell in cash, close with the exact count: R and takings written, no correction; vault back to its figure.
 - Close short and over: correction line, budget of the register.
 - Edit, re-price, delete a transfer line from the journal: refused.
 - Open a register before this step (restored snapshot), close it after: R = 0, totals right.
 - Run the bank import on an edition holding register lines: lines untouched.
 - Create an edition from one with an open register: refused.
+- Open a register in an edition without `SANS EFFET` or `INTERNE`: refused, message names it.
+- Takings without a cost centre appear in the unassigned cost-centre split.
 
 ## Code map
 
@@ -72,7 +72,7 @@ Out of scope: moves (step 4), checkpoints (step 5), dashboard (step 3), till UI.
 
 - README C2 to C10, C13 and C14 apply here.
 - D5 in C3: state the close identity for registers with no posted float.
-- `updateJournalEntryAction` requires a budget, so "cannot be given a budget" needs a refusal before `assertBudgetInEdition`, plus an opposite-move path.
+- `updateJournalEntryAction` requires a budget, so a transfer line now passes that check: D14's refusal must compare every field, in the single, inline and bulk paths.
 - The bank import's rule "an entry without budget, cost centre and `enteredById` is a transfer leg" meets D3's lines when the author is deleted (`enteredById` SetNull).
 
 ## Design

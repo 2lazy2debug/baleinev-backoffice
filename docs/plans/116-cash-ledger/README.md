@@ -17,7 +17,8 @@ All paths are relative to `app/` (where `package.json` lives) unless they start 
 - Closing a register leaves nothing to book.
 
 Out of scope: till and POS UI, per-denomination drawer stock, Twint and bank takings, live push,
-rewriting registers already booked.
+rewriting registers already booked, journal column filters for empty / 0 values (user request 2026-11-29,
+separate work).
 
 ## Situation
 
@@ -64,7 +65,7 @@ tag and keeps 3 (`BACKUP_KEEP` in `deploy/self-update.sh`, confirmed).
 |---|---|---|
 | D1 | Registers are not money accounts | Short-lived; they would pollute carry-over and account lists |
 | D2 | Each vault movement writes its journal line in the same transaction | A late line makes the balance false |
-| D3 | Transfer lines have no budget or cost centre and counterparty `SELF_COUNTERPARTY` (`lib/edition-summary.ts`) — the app's own-account transfer convention. They cannot be given a budget, re-priced or deleted; mistakes are fixed by an opposite move | Follow the existing convention |
+| D3 | Transfer lines have the budget `SANS EFFET`, the cost centre `INTERNE` (D19) and counterparty `SELF_COUNTERPARTY` (`lib/edition-summary.ts`) — the app's own-account transfer convention. They cannot be edited (label excepted, D14) or deleted; mistakes are fixed by an opposite move | Follow the existing convention |
 | D4 | At close, R = negated sum of posted transfer lines. Write R as a transfer, cash sales S as takings with the budget, cumulative gap as a correction with the budget. R + S − gap = counted. R can be negative | Closes the register with no pending step |
 | D5 | The same formula closes a register opened before step 2 (no posted float, R = 0). Registers closed but not booked before step 2 keep a Book action using it, with budget picked then | No rewriting of old registers |
 | D6 | Budget required and cost centre optional at opening. Cash managers (`canManageMoneyAccounts`) close and book: no pending step | |
@@ -85,7 +86,9 @@ Added in the 2026-11-29 review:
 | D16 | Deleting a budget or cost centre attached to an open register is refused by a check in the delete action (no FK change) | C13, Q2.5 |
 | D17 | A money account's type cannot change while it has registers | C8, Q2.7 |
 | D18 | Migrating steps wait for the end of the event (principle "Event hold") | C2, Q2.4 |
-| D19 | Register lines that have no effect on results carry the budget `SANS EFFET` and the cost centre `INTERNE` (both named by the user; `ADMINISTRATION` is a budget, not a cost centre). Which lines: Q2.2a. Amends D3's "no budget or cost centre" for them | C10 in part |
+| D19 | Transfer lines carry `SANS EFFET` / `INTERNE`, found by name in the register's edition; takings and corrections keep the budget picked at opening. Opening a register is refused with a message naming what is missing. The close line R reuses the float line's budget and cost centre, and D16 protects both while the register is open. Consequence accepted: an open float shows as spending in `SANS EFFET` until close | Q2.2a, Q2.2c |
+| D20 | The unassigned query in `lib/edition-summary.ts > loadEditionSummary` counts entries with a null counterparty. Already booked register lines reappear, so the cost-centre split rises once | C10, Q2.2b |
+| D21 | While the source edition has an open register, `refreshCarryOver` does not rewrite opening entries; the bank import spares register lines whose author was deleted; `import-workbook --force` refuses an edition with register lines | C7, Q2.8 |
 
 ## Invariants (oracle)
 
@@ -112,7 +115,7 @@ Added in the 2026-11-29 review:
 | Dashboard | `/` is redirected away for DEPARTMENT users (`proxy.ts`), so only admins see it |
 | Oracle target | Dev DB has 702 non-opening entries, 3 with null counterparty, all register lines |
 
-## Corrections (the code contradicts or exceeds the plan; settled by D13–D18 where named there)
+## Corrections (the code contradicts or exceeds the plan; settled by D13–D21 where named there)
 
 - C1 `how-to-plans.md` names `npm run pilot`, `CLAUDE.md > Pilot` and `plans/closed`. None exist in this repo: no `pilot` script, no Pilot section in `CLAUDE.md`, no `docs/plans/closed`. Closed plans live in `docs/plans/done/`. `.claude/commands/execute.md` also calls `npm run pilot -- verify create`.
 - C2 A `requires-migration` deploy that fails restores the pre-deploy snapshot, dropping sales and ledger lines written during the build window (the old app keeps serving until the restart). The "no register open" principle covers step 2 only; steps 4 and 5 migrate too.
