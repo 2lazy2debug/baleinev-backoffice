@@ -73,3 +73,25 @@ export function eventEndsAt(event: EventForExpiry): Date {
 export function isEventExpired(event: EventForExpiry, now: Date = new Date()): boolean {
   return eventEndsAt(event).getTime() < now.getTime();
 }
+
+/**
+ * A day is past once its last shift has finished — so a night shift keeps its
+ * day current past midnight — or at the end of the date when nothing is
+ * scheduled on it (off, or no shifts).
+ */
+export function isEventDayPast(day: EventDayForExpiry, now: Date = new Date()): boolean {
+  const endsAt =
+    day.isOff || day.shifts.length === 0
+      ? endOfUtcDay(day.date)
+      : Math.max(...day.shifts.map((shift) => shiftEndsAt(day, shift)));
+
+  return endsAt < now.getTime();
+}
+
+/**
+ * Upcoming days first, past ones at the bottom, each group in the order it came
+ * in — so once every day is past, the list is back to plain chronological.
+ */
+export function pastDaysLast<T extends { isPast: boolean }>(days: T[]): T[] {
+  return [...days.filter((day) => !day.isPast), ...days.filter((day) => day.isPast)];
+}

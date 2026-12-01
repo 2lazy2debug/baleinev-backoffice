@@ -981,6 +981,12 @@ entries), preformatted timestamps, denormalised names so a line still reads once
 event, or the person it names is gone. A hidden button is not the rule here either — the log has
 no write path of its own, it only ever records what the staffing actions already did.
 
+**Past days go to the bottom.** Within an event, a day whose last shift has finished (or, with
+nothing scheduled, whose date is over) is drawn grayed out below the days still to come, each group
+chronological (`lib/events.ts > isEventDayPast`, `pastDaysLast`). Once the event is expired every
+day counts as past, so the list is back in plain date order. Display only: the PDF and the
+duplicate-day picker stay chronological.
+
 **Guests on events.** A guest (`role = GUEST`) always sees the default edition and only its events
 that are not over yet (`lib/events.ts > isEventExpired`); with no default edition or nothing open,
 `/events` says so and asks them to check back later. A guest may sign up and withdraw, sees who

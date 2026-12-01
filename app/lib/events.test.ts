@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eventEndsAt, isEventExpired } from "./events";
+import { eventEndsAt, isEventDayPast, isEventExpired, pastDaysLast } from "./events";
 
 function day(dateIso: string, shifts: { startTime: string | null; endTime: string | null; noTime: boolean }[], isOff = false) {
   return { date: new Date(dateIso), isOff, shifts };
@@ -69,5 +69,40 @@ describe("isEventExpired", () => {
 
   it("is not expired while now is before the end", () => {
     expect(isEventExpired(event, new Date("2026-05-10T16:59:59.000Z"))).toBe(false);
+  });
+});
+
+describe("isEventDayPast", () => {
+  it("is past only after the last shift finishes", () => {
+    const d = day("2026-05-10", [shift("09:00", "17:00"), shift("10:00", "12:00")]);
+
+    expect(isEventDayPast(d, new Date("2026-05-10T16:59:00.000Z"))).toBe(false);
+    expect(isEventDayPast(d, new Date("2026-05-10T17:01:00.000Z"))).toBe(true);
+  });
+
+  it("keeps a midnight-crossing day current until its shift ends", () => {
+    const d = day("2026-05-10", [shift("22:00", "02:00")]);
+
+    expect(isEventDayPast(d, new Date("2026-05-11T01:00:00.000Z"))).toBe(false);
+    expect(isEventDayPast(d, new Date("2026-05-11T02:01:00.000Z"))).toBe(true);
+  });
+
+  it("holds an off day or an empty day open until end of its date", () => {
+    for (const d of [day("2026-05-10", []), day("2026-05-10", [shift("09:00", "10:00")], true)]) {
+      expect(isEventDayPast(d, new Date("2026-05-10T20:00:00.000Z"))).toBe(false);
+      expect(isEventDayPast(d, new Date("2026-05-11T00:00:00.000Z"))).toBe(true);
+    }
+  });
+});
+
+describe("pastDaysLast", () => {
+  const ids = (flags: boolean[]) => pastDaysLast(flags.map((isPast, id) => ({ id, isPast }))).map((d) => d.id);
+
+  it("moves past days to the bottom, both groups in order", () => {
+    expect(ids([true, true, false, false])).toEqual([2, 3, 0, 1]);
+  });
+
+  it("is chronological when every day is past", () => {
+    expect(ids([true, true, true])).toEqual([0, 1, 2]);
   });
 });

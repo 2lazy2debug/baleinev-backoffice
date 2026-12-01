@@ -4,7 +4,7 @@ import { History, Settings } from "lucide-react";
 import { getCurrentUserAccess } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { resolveEditionIdOrNull } from "@/lib/edition-context";
-import { isEventExpired } from "@/lib/events";
+import { isEventDayPast, isEventExpired } from "@/lib/events";
 import { getDictionary, getLocale } from "@/lib/i18n";
 
 import { WritableEditionOnly } from "@/components/edition-read-only";
@@ -79,10 +79,16 @@ export default async function EventsPage() {
   // active one — two stable filters over the query's own `startDate` order,
   // rather than a second sort key.
   const now = new Date();
-  const eventsWithExpiry = activeEdition.events.map((event) => ({
-    ...event,
-    isExpired: isEventExpired(event, now),
-  }));
+  const eventsWithExpiry = activeEdition.events.map((event) => {
+    const isExpired = isEventExpired(event, now);
+    return {
+      ...event,
+      isExpired,
+      // An expired event is wholly past, even if it trails an off or empty day
+      // whose date isn't over yet — otherwise that day alone would jump the queue.
+      days: event.days.map((day) => ({ ...day, isPast: isExpired || isEventDayPast(day, now) })),
+    };
+  });
   // A guest sees only what they can still sign up for; a member keeps expired
   // events, listed below the active ones.
   const events = isGuest

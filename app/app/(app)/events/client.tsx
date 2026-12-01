@@ -7,6 +7,7 @@ import { Ban, Check, ChevronDown, ChevronUp, FileText, Link2, Pencil, Plus, Squa
 import { useEditionReadOnly } from "@/components/edition-read-only";
 import { FormError } from "@/components/form-error";
 import { Badge, Button, Card, Chip, ChipRemoveButton, ConfirmDelete, IconButton, Panel, PanelHeader, SectionTitle, Select, buttonClasses, cn, compactOnMobileWidths, microLabelClasses, nestedSurfaceClasses, scrollToBelowTopBar } from "@/components/ui";
+import { pastDaysLast } from "@/lib/events";
 import type { Locale } from "@/lib/i18n-dictionaries";
 import { initialActionState } from "@/lib/server-action-helpers";
 
@@ -127,6 +128,8 @@ type EventDayItem = {
   id: string;
   date: Date | string;
   isOff: boolean;
+  /** Finished as of this render — drawn grayed out, below the days still to come. */
+  isPast: boolean;
   shifts: ShiftItem[];
 };
 
@@ -505,8 +508,15 @@ export default function EventsPageClient({
             {/* Days — the header is the whole event once collapsed. */}
             {isCollapsed ? null : (
               <div className="divide-y divide-[var(--line)]">
-                {event.days.map((day) => (
-                  <div key={day.id} className={`px-3 py-3 sm:px-5 sm:py-4 ${day.isOff ? "opacity-50" : ""}`}>
+                {pastDaysLast(event.days).map((day) => (
+                  <div
+                    key={day.id}
+                    className={cn(
+                      "px-3 py-3 sm:px-5 sm:py-4",
+                      // An expired event already fades its whole panel.
+                      day.isOff ? "opacity-50" : day.isPast && !event.isExpired ? "opacity-60" : undefined,
+                    )}
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold">{formatDate(day.date, locale)}</span>
