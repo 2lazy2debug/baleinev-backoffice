@@ -268,6 +268,10 @@ export default function EventsPageClient({
     });
   }
 
+  // One switch for every shift's "Unavailable" card, whichever one is pressed:
+  // an admin either wants to read the declines or wants them out of the way.
+  const [unavailableCollapsed, setUnavailableCollapsed] = useState(false);
+
   // One shift at a time reads as fields instead of labels — the journal table's
   // rule, so a row never turns into an editor while another one is open.
   const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
@@ -738,13 +742,30 @@ export default function EventsPageClient({
 
                                 {/* Admin: who declined — read-only, no retracting someone's answer */}
                                 {isAdmin && shift.unavailabilities.length > 0 ? (
-                                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] px-2.5 py-2 sm:px-4">
-                                    <span className={microLabelClasses}>
-                                      {copy.unavailableStaff}
-                                    </span>
-                                    {shift.unavailabilities.map((u) => (
-                                      <Chip key={u.id}>{u.user.name}</Chip>
-                                    ))}
+                                  <div className="border-t border-[var(--line)]">
+                                    <button
+                                      type="button"
+                                      aria-expanded={!unavailableCollapsed}
+                                      onClick={() => setUnavailableCollapsed((current) => !current)}
+                                      className="flex w-full items-center gap-1.5 px-2.5 py-3.5 text-left sm:px-4 lg:py-2"
+                                    >
+                                      <ChevronDown
+                                        className={cn(
+                                          "h-4 w-4 shrink-0 text-[var(--muted)] transition",
+                                          unavailableCollapsed ? "-rotate-90" : null,
+                                        )}
+                                      />
+                                      <span className={microLabelClasses}>
+                                        {copy.unavailableStaff} ({shift.unavailabilities.length})
+                                      </span>
+                                    </button>
+                                    {unavailableCollapsed ? null : (
+                                      <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2 sm:px-4">
+                                        {shift.unavailabilities.map((u) => (
+                                          <Chip key={u.id}>{u.user.name}</Chip>
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
                                 ) : null}
                               </div>

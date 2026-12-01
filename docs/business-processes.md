@@ -987,6 +987,10 @@ chronological (`lib/events.ts > isEventDayPast`, `pastDaysLast`). Once the event
 day counts as past, so the list is back in plain date order. Display only: the PDF and the
 duplicate-day picker stay chronological.
 
+**The "Unavailable" card collapses everywhere at once.** An admin folding one shift's list of
+declines folds it on every shift of every event, and unfolding any one brings them all back. The
+count stays visible. It is page state, not a saved preference: a reload starts unfolded.
+
 **Guests on events.** A guest (`role = GUEST`) always sees the default edition and only its events
 that are not over yet (`lib/events.ts > isEventExpired`); with no default edition or nothing open,
 `/events` says so and asks them to check back later. A guest may sign up and withdraw, sees who
