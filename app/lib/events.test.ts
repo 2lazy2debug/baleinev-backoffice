@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eventEndsAt, isEventDayPast, isEventExpired, pastDaysLast } from "./events";
+import { eventEndsAt, isEventDayPast, isEventExpired, isTimelessShiftLocked, pastDaysLast } from "./events";
 
 function day(dateIso: string, shifts: { startTime: string | null; endTime: string | null; noTime: boolean }[], isOff = false) {
   return { date: new Date(dateIso), isOff, shifts };
@@ -104,5 +104,26 @@ describe("pastDaysLast", () => {
 
   it("is chronological when every day is past", () => {
     expect(ids([true, true, true])).toEqual([0, 1, 2]);
+  });
+});
+
+describe("isTimelessShiftLocked", () => {
+  const timed = (assignedCount: number, capacity = 2) => ({ noTime: false, capacity, assignedCount });
+  const renfort = { noTime: true, capacity: 10, assignedCount: 0 };
+
+  it("never locks a timed shift", () => {
+    expect(isTimelessShiftLocked({ noTime: false }, [timed(0), renfort])).toBe(false);
+  });
+
+  it("locks a timeless shift while a timed shift of the day has room", () => {
+    expect(isTimelessShiftLocked(renfort, [timed(2), timed(1), renfort])).toBe(true);
+  });
+
+  it("opens it once every timed shift is full", () => {
+    expect(isTimelessShiftLocked(renfort, [timed(2), timed(3, 3), renfort])).toBe(false);
+  });
+
+  it("leaves it open on a day with no timed shift", () => {
+    expect(isTimelessShiftLocked(renfort, [renfort])).toBe(false);
   });
 });

@@ -423,7 +423,7 @@ A staffing slot on a day: a role, a headcount, and — unless it is timeless —
 | `id` | String (cuid) | |
 | `eventDayId` | String | FK → [`EventDay`](#eventday) (onDelete: Cascade) |
 | `startTime` / `endTime` | String? | `"HH:MM"`. Null exactly when `noTime` is true. `endTime <= startTime` means the shift crosses midnight, not that it is invalid |
-| `noTime` | Boolean | Default `false`. A shift with no fixed hours ("renfort", "surplus") — sorts to the end of its day's list and never overlaps another shift |
+| `noTime` | Boolean | Default `false`. A shift with no fixed hours ("renfort", "surplus") — sorts to the end of its day's list and never overlaps another shift. Self-service sign-up to it stays closed until every timed shift of the same day is full (`isTimelessShiftLocked` in `lib/events.ts`); admin assignment is not gated |
 | `role` | String? | |
 | `capacity` | Int | Default `1` |
 

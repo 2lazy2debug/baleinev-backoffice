@@ -7,7 +7,7 @@ import { Ban, Check, ChevronDown, ChevronUp, FileText, Link2, Pencil, Plus, Squa
 import { useEditionReadOnly } from "@/components/edition-read-only";
 import { FormError } from "@/components/form-error";
 import { Badge, Button, Card, Chip, ChipRemoveButton, ConfirmDelete, IconButton, Panel, PanelHeader, SectionTitle, Select, buttonClasses, cn, compactOnMobileWidths, microLabelClasses, nestedSurfaceClasses, scrollToBelowTopBar } from "@/components/ui";
-import { pastDaysLast } from "@/lib/events";
+import { isTimelessShiftLocked, pastDaysLast } from "@/lib/events";
 import type { Locale } from "@/lib/i18n-dictionaries";
 import { initialActionState } from "@/lib/server-action-helpers";
 
@@ -158,6 +158,7 @@ type EventsCopy = {
   toggleOff: string;
   noShifts: string;
   full: string;
+  reinforcementLocked: string;
   withdraw: string;
   signUp: string;
   unavailable: string;
@@ -568,11 +569,15 @@ export default function EventsPageClient({
                         {day.shifts.length === 0 ? (
                           <p className="text-xs text-[var(--muted)]">{copy.noShifts}</p>
                         ) : (
-                          day.shifts.map((shift) => {
+                          day.shifts.map((shift, _i, dayShifts) => {
                             const signed = shift.assignments.find((a) => a.userId === accessId);
                             const unavailable = shift.unavailabilities.some((u) => u.userId === accessId);
                             const spotsFilled = shift.assignments.length;
                             const isFull = spotsFilled >= shift.capacity;
+                            const isLocked = isTimelessShiftLocked(
+                              shift,
+                              dayShifts.map((s) => ({ noTime: s.noTime, capacity: s.capacity, assignedCount: s.assignments.length })),
+                            );
 
                             const isEditingShift = editingShiftId === shift.id;
 
@@ -626,7 +631,11 @@ export default function EventsPageClient({
                                       </p>
                                       <p className="text-xs text-[var(--muted)]">
                                         {spotsFilled}/{shift.capacity}{" "}
-                                        {isFull ? <span className="font-semibold text-[var(--bad)]">{copy.full}</span> : null}
+                                        {isFull ? (
+                                          <span className="font-semibold text-[var(--bad)]">{copy.full}</span>
+                                        ) : isLocked ? (
+                                          <span className="font-semibold">{copy.reinforcementLocked}</span>
+                                        ) : null}
                                       </p>
                                       {/* Assigned staff names */}
                                       {shift.assignments.length > 0 ? (
@@ -653,7 +662,7 @@ export default function EventsPageClient({
                                         </form>
                                       ) : (
                                         <>
-                                          {!isFull ? (
+                                          {!isFull && !isLocked ? (
                                             <form action={signUpFormAction}>
                                               <input type="hidden" name="shiftId" value={shift.id} />
                                               <Button type="submit" variant="confirm" size="sm" icon={<Check />} compactOnMobile disabled={isSigningUp}>

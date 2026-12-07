@@ -252,3 +252,45 @@ describe("guests on shifts", () => {
     expect(prisma.task.update).not.toHaveBeenCalled();
   });
 });
+
+describe("reinforcement (timeless) shifts", () => {
+  function renfortFixture(dayShifts: { noTime: boolean; capacity: number; assigned: number }[]) {
+    const base = shiftFixture({ startTime: null, endTime: null, noTime: true, role: "Renfort", capacity: 10 });
+    return {
+      ...base,
+      eventDay: {
+        ...base.eventDay,
+        shifts: dayShifts.map((s) => ({ noTime: s.noTime, capacity: s.capacity, _count: { assignments: s.assigned } })),
+      },
+    };
+  }
+
+  it("refuses a sign-up while a timed shift of the day still has room", async () => {
+    prisma.eventShift.findUniqueOrThrow.mockResolvedValue(
+      renfortFixture([
+        { noTime: false, capacity: 2, assigned: 2 },
+        { noTime: false, capacity: 3, assigned: 1 },
+        { noTime: true, capacity: 10, assigned: 0 },
+      ]),
+    );
+
+    const result = await signUpForShiftAction({ error: null }, signUpForm());
+
+    expect(result.error).toMatch(/Reinforcement opens/);
+    expect(tx.staffAssignment.create).not.toHaveBeenCalled();
+  });
+
+  it("accepts it once every timed shift is full", async () => {
+    prisma.eventShift.findUniqueOrThrow.mockResolvedValue(
+      renfortFixture([
+        { noTime: false, capacity: 2, assigned: 2 },
+        { noTime: true, capacity: 10, assigned: 0 },
+      ]),
+    );
+
+    const result = await signUpForShiftAction({ error: null }, signUpForm());
+
+    expect(result).toEqual({ error: null });
+    expect(tx.staffAssignment.create).toHaveBeenCalled();
+  });
+});

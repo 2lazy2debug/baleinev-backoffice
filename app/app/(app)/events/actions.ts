@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { createUserTask } from "@/lib/tasks";
 import { EventStaffAction, TaskStatus, TaskType, type Prisma } from "@prisma/client";
 import { requireWritableEdition, resolveWritableEditionId } from "@/lib/edition-context";
-import { isEventExpired } from "@/lib/events";
+import { isEventExpired, isTimelessShiftLocked } from "@/lib/events";
 import {
   type ActionState,
   getRequiredString,
@@ -608,7 +608,12 @@ export async function signUpForShiftAction(_prevState: ActionState, formData: Fo
       where: { id: shiftId },
       include: {
         assignments: true,
-        eventDay: { include: { event: { select: { id: true, name: true } } } },
+        eventDay: {
+          include: {
+            event: { select: { id: true, name: true } },
+            shifts: { select: { noTime: true, capacity: true, _count: { select: { assignments: true } } } },
+          },
+        },
       },
     });
 
@@ -618,6 +623,16 @@ export async function signUpForShiftAction(_prevState: ActionState, formData: Fo
 
     const existing = shift.assignments.find((a) => a.userId === access.id);
     if (existing) return { error: null }; // already signed up, idempotent
+
+    if (
+      shift.noTime &&
+      isTimelessShiftLocked(
+        shift,
+        shift.eventDay.shifts.map((s) => ({ noTime: s.noTime, capacity: s.capacity, assignedCount: s._count.assignments })),
+      )
+    ) {
+      throw new Error("Reinforcement opens once every timed shift of the day is full — sign up for one of those first.");
+    }
 
     const assignment = await prisma.$transaction(async (tx) => {
       const created = await tx.staffAssignment.create({
