@@ -21,6 +21,10 @@ export default async function ExpenseReportsPage() {
     include: {
       expenseReports: {
         where: access.role === "ADMIN" ? undefined : { submittedById: access.id },
+        // The proof bytes are served by /api/expense-reports/[id]/proof. Loading
+        // them here ships every file inline in the page payload — 15 MB for one
+        // edition in Dec 2026, enough to leave the page white or hanging.
+        omit: { proofData: true },
         include: {
           department: { select: { name: true } },
           submittedBy: {
