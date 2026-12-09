@@ -321,6 +321,7 @@ A persisted invoice record generated from the invoice builder.
 | `date` | DateTime | |
 | `dueDate` | DateTime? | |
 | `reference` | String? | QR reference number |
+| `isProForma` | Boolean | Default `false`. A pro forma keeps its amount but is never booked: `PATCH /api/invoices` refuses to mark it `PAID`, so it cannot be linked to a journal entry. Its PDF title reads "Facture pro forma" (`[[documentTitle]]`) |
 | `moneyAccountId` | String | FK → MoneyAccount (the sender's bank account) |
 | `editionId` | String | FK → Edition (onDelete: Cascade) |
 

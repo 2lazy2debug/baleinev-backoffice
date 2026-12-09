@@ -83,7 +83,10 @@ server-side by Puppeteer rendering the invoice layout from `InvoiceSettings`
 The QR code image is generated as an SVG with the Swiss cross overlay
 ([app/lib/swiss-qr-image.ts](../app/lib/swiss-qr-image.ts)). Marking an invoice `PAID` requires
 linking it to a non-opening `PRODUITS` journal entry in the same edition; paid invoices cannot be
-edited or deleted until set back to unpaid.
+edited or deleted until set back to unpaid. An invoice ticked *pro forma* in the create/edit modal
+(`Invoice.isProForma`) keeps its amount but has no paid state: the API refuses to link it to a
+journal entry, so it never touches the accounts, and its PDF title comes out as "Facture pro forma"
+through the `[[documentTitle]]` placeholder.
 
 **The address book.** `/addresses` is open to every signed-in user — view, add, edit — with deleting
 and the contact-type list (`/addresses/settings`) gated to admins

@@ -98,6 +98,7 @@ function buildInvoicePayload(body: Record<string, unknown>, qrImageDataUrl: stri
     qrPayload: getRequiredString(body.qrPayload, "qrPayload"),
     qrImageDataUrl,
     logoDataUrl,
+    isProForma: body.isProForma === true,
   };
 }
 

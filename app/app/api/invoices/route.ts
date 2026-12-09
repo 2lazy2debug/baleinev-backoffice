@@ -68,6 +68,11 @@ function getLineItems(body: Record<string, unknown>) {
   });
 }
 
+/** A pro-forma carries an amount but is never booked: the flag is a strict boolean. */
+function getIsProForma(body: Record<string, unknown>) {
+  return body.isProForma === true;
+}
+
 function computeTotal(lineItems: { quantity: number; unitPrice: number }[]) {
   const total = lineItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
   // Round to cents so the stored total matches the printed line-item sum.
@@ -112,6 +117,7 @@ export async function POST(request: Request) {
         totalAmount: computeTotal(lineItems),
         lineItems,
         qrPayload: getRequiredString(body, "qrPayload"),
+        isProForma: getIsProForma(body),
       },
       select: {
         id: true,
@@ -144,6 +150,7 @@ export async function PATCH(request: Request) {
         id: true,
         editionId: true,
         linkedJournalEntryId: true,
+        isProForma: true,
       },
     });
 
@@ -154,6 +161,10 @@ export async function PATCH(request: Request) {
     await requireWritableEdition(invoice.editionId);
 
     if (status === "PAID") {
+      if (invoice.isProForma) {
+        return NextResponse.json({ error: "A pro-forma invoice cannot be recorded in the journal." }, { status: 409 });
+      }
+
       const journalEntryId = getRequiredString(body, "journalEntryId");
       const journalEntry = await prisma.journalEntry.findUnique({
         where: { id: journalEntryId },
@@ -281,6 +292,7 @@ export async function PUT(request: Request) {
         totalAmount: computeTotal(lineItems),
         lineItems,
         qrPayload: getRequiredString(body, "qrPayload"),
+        isProForma: getIsProForma(body),
       },
       select: {
         id: true,

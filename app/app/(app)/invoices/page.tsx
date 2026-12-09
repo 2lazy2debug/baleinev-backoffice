@@ -123,6 +123,7 @@ export default async function InvoicesPage() {
       totalAmount: decimalToNumber(invoice.totalAmount),
       lineItems,
       qrPayload: invoice.qrPayload,
+      isProForma: invoice.isProForma,
       createdAt: invoice.createdAt.toISOString(),
       paidAt: invoice.paidAt ? invoice.paidAt.toISOString() : null,
       linkedJournalEntryId: invoice.linkedJournalEntryId,

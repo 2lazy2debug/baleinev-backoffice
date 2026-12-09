@@ -103,6 +103,7 @@ export async function GET(_: Request, context: RouteContext) {
       qrPayload: invoice.qrPayload,
       qrImageDataUrl,
       logoDataUrl,
+      isProForma: invoice.isProForma,
     };
 
     const html = renderInvoiceTemplate(templateHtml, payload);

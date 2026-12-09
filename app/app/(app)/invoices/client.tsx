@@ -8,7 +8,7 @@ import type { AddressTypeOption } from "@/components/address-fields";
 import { AddressPicker, type PickableAddress } from "@/components/address-picker";
 import { useEditionReadOnly } from "@/components/edition-read-only";
 import { FormError } from "@/components/form-error";
-import { Button, Card, Cardlet, CardletActions, CardletField, CardletFields, CardletHeader, CardletList, ConfirmDelete, Field, IconButton, Input, Modal, PageHeader, SectionTitle, Select, TD, TFoot, TH, THead, TR, Table, Textarea, iconButtonClasses } from "@/components/ui";
+import { Badge, Button, Card, Cardlet, CardletActions, CardletField, CardletFields, CardletHeader, CardletList, Checkbox, ConfirmDelete, Field, IconButton, Input, Modal, PageHeader, SectionTitle, Select, TD, TFoot, TH, THead, TR, Table, Textarea, iconButtonClasses } from "@/components/ui";
 import { addressNameBlock } from "@/lib/addresses";
 import type { CountryOption } from "@/lib/countries";
 import { dictionaries, type Locale } from "@/lib/i18n-dictionaries";
@@ -82,6 +82,7 @@ type HistoryInvoice = {
     unitPrice: number;
   }>;
   qrPayload: string;
+  isProForma: boolean;
   createdAt: string;
   paidAt: string | null;
   linkedJournalEntryId: string | null;
@@ -108,6 +109,7 @@ type GeneratedInvoice = {
   reference: string;
   message: string;
   totalAmount: number;
+  isProForma: boolean;
   payload: string;
 };
 
@@ -129,6 +131,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
   const [reference, setReference] = useState("");
   const [message, setMessage] = useState("");
+  const [isProForma, setIsProForma] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloadingHistoryId, setDownloadingHistoryId] = useState<string | null>(null);
   const [savingInvoice, setSavingInvoice] = useState(false);
@@ -181,6 +184,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
     setLineItems([]);
     setReference("");
     setMessage("");
+    setIsProForma(false);
     setEditingInvoiceId(null);
     setError(null);
   }
@@ -296,6 +300,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
         reference,
         message,
         totalAmount: numericAmount,
+        isProForma,
         payload,
       };
 
@@ -327,6 +332,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
           unitPrice: item.unitPrice,
         })),
         qrPayload: nextGeneratedInvoice.payload,
+        isProForma: nextGeneratedInvoice.isProForma,
       };
 
       const saveResponse = await fetch("/api/invoices", {
@@ -372,6 +378,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
           unitPrice: item.unitPrice,
         })),
         qrPayload: nextGeneratedInvoice.payload,
+        isProForma: nextGeneratedInvoice.isProForma,
         createdAt: new Date().toISOString(),
         paidAt: null,
         linkedJournalEntryId: null,
@@ -597,6 +604,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
     setSupplierCity(item.supplierCity);
     setReference(item.reference);
     setMessage(item.message);
+    setIsProForma(item.isProForma);
     setLineItems(
       item.lineItems.map((lineItem, index) => ({
         id: `${Date.now()}-${index}`,
@@ -622,6 +630,7 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
     setSupplierCity(item.supplierCity);
     setReference(item.reference);
     setMessage(item.message);
+    setIsProForma(item.isProForma);
     setLineItems(
       item.lineItems.map((lineItem, index) => ({
         id: `${Date.now()}-${index}`,
@@ -649,7 +658,8 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
         >
           {downloadingHistoryId === item.id ? "..." : copy.invoices.generatePdf}
         </Button>
-        {isReadOnly ? null : item.paidAt ? (
+        {/* A pro forma is never booked, so it has no paid state to toggle. */}
+        {isReadOnly || item.isProForma ? null : item.paidAt ? (
           <IconButton
             tone="warning"
             label={copy.invoices.setUnpaid}
@@ -743,13 +753,16 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
               {invoiceHistory.map((item) => (
                 <TR key={item.id}>
                   <TD>
-                    {isReadOnly ? (
-                      <span className="font-semibold">{item.invoiceNumber}</span>
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => refillFromHistory(item)}>
-                        {item.invoiceNumber}
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {isReadOnly ? (
+                        <span className="font-semibold">{item.invoiceNumber}</span>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={() => refillFromHistory(item)}>
+                          {item.invoiceNumber}
+                        </Button>
+                      )}
+                      {item.isProForma ? <Badge>{copy.invoices.proForma}</Badge> : null}
+                    </div>
                   </TD>
                   <TD>{item.invoiceDate}</TD>
                   <TD>{firstLine(item.supplierName)}</TD>
@@ -768,13 +781,16 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
               <Cardlet key={item.id}>
                 <CardletHeader
                   title={
-                    isReadOnly ? (
-                      item.invoiceNumber
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => refillFromHistory(item)}>
-                        {item.invoiceNumber}
-                      </Button>
-                    )
+                    <span className="flex items-center gap-2">
+                      {isReadOnly ? (
+                        item.invoiceNumber
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={() => refillFromHistory(item)}>
+                          {item.invoiceNumber}
+                        </Button>
+                      )}
+                      {item.isProForma ? <Badge>{copy.invoices.proForma}</Badge> : null}
+                    </span>
                   }
                   action={<span className="shrink-0 text-sm font-semibold">{formatCurrency(item.totalAmount)}</span>}
                 />
@@ -862,6 +878,14 @@ export default function InvoicesClient({ locale, editionId, accounts, history, e
                 />
               </Field>
             </div>
+
+            <Checkbox
+              id="invoice-pro-forma"
+              label={copy.invoices.proFormaOption}
+              checked={isProForma}
+              onChange={(e) => setIsProForma(e.target.checked)}
+              disabled={isEditingPaidInvoice}
+            />
 
             <Field label={copy.invoices.header}>
               <Input

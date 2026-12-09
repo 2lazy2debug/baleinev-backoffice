@@ -31,9 +31,12 @@ export type InvoiceDocumentPayload = {
   qrPayload: string;
   qrImageDataUrl: string;
   logoDataUrl: string;
+  /** A pro-forma prints as one — `[[documentTitle]]` reads "Facture pro forma". */
+  isProForma?: boolean;
 };
 
 export const invoiceTemplatePlaceholders = [
+  "[[documentTitle]]",
   "[[invoiceNumber]]",
   "[[invoiceDate]]",
   "[[dueDate]]",
@@ -64,7 +67,7 @@ export const defaultInvoiceTemplateHtml = `<!DOCTYPE html>
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>Facture [[invoiceNumber]]</title>
+    <title>[[documentTitle]] [[invoiceNumber]]</title>
     <style>
       @page {
         size: A4;
@@ -429,7 +432,7 @@ export const defaultInvoiceTemplateHtml = `<!DOCTYPE html>
         <div class="city-date">[[cityDateLine]]</div>
       </div>
 
-      <h1 class="title">Facture n° [[invoiceNumber]]</h1>
+      <h1 class="title">[[documentTitle]] n° [[invoiceNumber]]</h1>
       <div class="subject">[[header]]</div>
       <hr class="rule" />
 
@@ -597,6 +600,7 @@ export function buildInvoiceTemplateFields(payload: InvoiceDocumentPayload) {
   const totalAmountNumber = payload.totalAmount.toFixed(2);
 
   return {
+    documentTitle: payload.isProForma ? "Facture pro forma" : "Facture",
     invoiceNumber: escapeHtml(payload.invoiceNumber || "-"),
     invoiceDate: escapeHtml(formatDisplayDate(payload.invoiceDate)),
     dueDate: escapeHtml(formatDisplayDate(payload.dueDate)),

@@ -413,6 +413,9 @@ model Invoice {
   totalAmount          Decimal   @db.Decimal(14, 2)
   lineItems            Json
   qrPayload            String
+  /// A pro-forma states an amount but is never booked: it cannot be marked paid
+  /// (linked to a journal entry), so it has no effect on the accounts.
+  isProForma           Boolean   @default(false)
   paidAt               DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
