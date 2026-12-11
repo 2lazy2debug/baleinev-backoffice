@@ -999,3 +999,14 @@ outside that set. A guest has no "unavailable" answer: the page loads no `ShiftU
 rows for them, shows no Unavailable / Available again button, and both actions refuse a guest.
 Signing up as a guest writes the `StaffAssignment` and the `SIGNUP` log line but creates no
 `STAFF_SHIFT` task — guests have no Tasks app.
+
+**Calendar export ("Export my shifts").** A button in the `/events` header, shown to every signed-in
+user (guests included, same on phone and desktop), downloads `GET /api/events/my-shifts` — an
+`.ics` file (`baleinev-shifts.ics`, `text/calendar`, `no-store`) holding the caller's own
+`StaffAssignment`s of the current edition, past ones included; off days are left out and a guest
+only gets events that are not over, the same set `/events` lists for them. No edition selected
+answers 404. A timed shift is written as UTC instants (`DTSTART:20261211T170000Z` for 18:00 on that
+day, converted from the Swiss wall clock by `lib/zurich-time.ts`, so no VTIMEZONE block; an end time
+at or before the start ends the next day); a timeless shift is an all-day event. Each event's UID is
+`shift-<assignmentId>@<request host>`, stable, so importing the file again updates the entries in
+the calendar instead of duplicating them. Rendering lives in `lib/shift-ics.ts` (pure, tested).
