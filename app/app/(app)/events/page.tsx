@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarArrowDown, History, Settings } from "lucide-react";
+import { History, Settings } from "lucide-react";
 
 import { getCurrentUserAccess } from "@/lib/access";
 import { prisma } from "@/lib/db";
@@ -11,7 +11,7 @@ import { WritableEditionOnly } from "@/components/edition-read-only";
 
 import EventsPageClient from "./client";
 import CreateEventModal from "./create-event-modal";
-import { EmptyPage, PageHeader, buttonClasses, compactOnMobileWidths, iconButtonClasses } from "@/components/ui";
+import { EmptyPage, PageHeader, iconButtonClasses } from "@/components/ui";
 
 export default async function EventsPage() {
   const access = await getCurrentUserAccess({ allowGuest: true });
@@ -107,19 +107,7 @@ export default async function EventsPage() {
         title={activeEdition.name}
         description={copy.events.subtitle}
         actions={
-          <>
-            {/* Every signed-in user, guests included: it only carries their own shifts. */}
-            <a
-              href="/api/events/my-shifts"
-              download
-              title={copy.events.exportMyShifts}
-              aria-label={copy.events.exportMyShifts}
-              className={buttonClasses("secondary", "md", compactOnMobileWidths.md)}
-            >
-              <CalendarArrowDown />
-              <span className="hidden lg:inline">{copy.events.exportMyShifts}</span>
-            </a>
-            {isAdmin ? (
+          isAdmin ? (
             <>
             <WritableEditionOnly>
               <CreateEventModal
@@ -161,8 +149,7 @@ export default async function EventsPage() {
               <History />
             </Link>
             </>
-            ) : null}
-          </>
+          ) : null
         }
       />
 

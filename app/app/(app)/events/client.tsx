@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { Ban, Check, ChevronDown, ChevronUp, FileText, Link2, Pencil, Plus, SquareKanban } from "lucide-react";
+import { Ban, CalendarArrowDown, Check, ChevronDown, ChevronUp, FileText, Link2, Pencil, Plus, SquareKanban } from "lucide-react";
 
 import { useEditionReadOnly } from "@/components/edition-read-only";
 import { FormError } from "@/components/form-error";
@@ -171,6 +171,7 @@ type EventsCopy = {
   addShift: string;
   shiftOverlapWarning: string;
   exportPdf: string;
+  exportMyShifts: string;
   pdfGenerationError: string;
   downloadingPdf: string;
   copyEventLink: string;
@@ -478,6 +479,20 @@ export default function EventsPageClient({
                 >
                   {downloadingEventId === event.id ? copy.downloadingPdf : copy.exportPdf}
                 </Button>
+                {/* The caller's own shifts in this event, as an .ics to import into
+                    a calendar — only offered once there is at least one. */}
+                {event.days.some((day) => !day.isOff && day.shifts.some((shift) => shift.assignments.some((a) => a.userId === accessId))) ? (
+                  <a
+                    href={`/api/events/${event.id}/my-shifts`}
+                    download
+                    aria-label={copy.exportMyShifts}
+                    title={copy.exportMyShifts}
+                    className={buttonClasses("secondary", "md", compactOnMobileWidths.md)}
+                  >
+                    <CalendarArrowDown />
+                    <span className="hidden lg:inline">{copy.exportMyShifts}</span>
+                  </a>
+                ) : null}
                 {/* Copies `/events#event-<id>` — the same action for everyone,
                     since reading an event is not a permission. */}
                 <IconButton
