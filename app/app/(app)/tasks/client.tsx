@@ -11,6 +11,7 @@ import { Button, Card, ConfirmDelete, Field, IconButton, Input, Modal, SectionTi
 import { getDictionary } from "@/lib/i18n";
 import { initialActionState } from "@/lib/server-action-helpers";
 import { decimalToNumber, formatCurrency } from "@/lib/utils";
+import { APP_TIME_ZONE } from "@/lib/zurich-time";
 
 type Copy = ReturnType<typeof getDictionary>;
 
@@ -190,7 +191,9 @@ export function TasksPageClient({
                         ) : null}
                         {task.dueDate ? (
                           <p className="text-xs text-[var(--muted)]">
-                            {new Date(task.dueDate).toLocaleString(locale === "fr" ? "fr-CH" : "en-CH")}
+                            {new Date(task.dueDate).toLocaleString(locale === "fr" ? "fr-CH" : "en-CH", {
+                              timeZone: APP_TIME_ZONE,
+                            })}
                           </p>
                         ) : null}
                       </div>
@@ -288,7 +291,9 @@ export function TasksPageClient({
                     ) : null}
                     {task.dueDate ? (
                       <p className="text-xs text-[var(--muted)]">
-                        {new Date(task.dueDate).toLocaleString(locale === "fr" ? "fr-CH" : "en-CH")}
+                        {new Date(task.dueDate).toLocaleString(locale === "fr" ? "fr-CH" : "en-CH", {
+                              timeZone: APP_TIME_ZONE,
+                            })}
                       </p>
                     ) : null}
 
@@ -476,7 +481,8 @@ function TodoCard({ todo, users, isAdmin, access, copy, locale }: TodoCardProps)
                         <span>•</span>
                         <span>
                           {new Date(task.dueDate).toLocaleDateString(
-                            locale === "fr" ? "fr-CH" : "en-CH"
+                            locale === "fr" ? "fr-CH" : "en-CH",
+                            { timeZone: APP_TIME_ZONE }
                           )}
                         </span>
                       </>

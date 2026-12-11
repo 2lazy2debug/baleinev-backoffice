@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { resolveEditionIdOrNull } from "@/lib/edition-context";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { totalsFor } from "@/lib/pos";
+import { APP_TIME_ZONE } from "@/lib/zurich-time";
 
 import { orderMethods, type PosMethod } from "../pos-methods";
 import { PosSessionsClient, type SessionRow } from "./client";
@@ -72,7 +73,7 @@ export default async function PosSessionsPage() {
 
   // Dates are formatted on the server: a session carries a wall-clock opening
   // time, and a browser in another timezone would re-render the string.
-  const onDate = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { dateStyle: "medium" });
+  const onDate = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { dateStyle: "medium", timeZone: APP_TIME_ZONE });
 
   const rows: SessionRow[] = sessions.map((session) => {
     const methods = orderMethods(session.methods.map((row) => row.method as PosMethod));

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { APP_TIME_ZONE } from "@/lib/zurich-time";
 
 import { PageHeader, buttonClasses, compactOnMobileWidths } from "@/components/ui";
 
@@ -28,6 +29,7 @@ export default async function EventStaffLogPage() {
   const when = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", {
     dateStyle: "short",
     timeStyle: "short",
+    timeZone: APP_TIME_ZONE,
   });
 
   return (

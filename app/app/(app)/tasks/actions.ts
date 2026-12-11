@@ -11,6 +11,7 @@ import {
   getRequiredString,
   toActionErrorMessage,
 } from "@/lib/server-action-helpers";
+import { parseZurichDateTimeLocal } from "@/lib/zurich-time";
 
 /** Some tasks are global (`Task.editionId` is null); those stay writable. */
 async function requireWritableTaskEdition(editionId: string | null) {
@@ -79,7 +80,8 @@ function parseOptionalDueDate(value: string) {
     return null;
   }
 
-  const date = new Date(trimmed);
+  // A datetime-local value is Swiss wall clock; the server runs in UTC.
+  const date = parseZurichDateTimeLocal(trimmed) ?? new Date(trimmed);
   if (Number.isNaN(date.getTime())) {
     throw new Error("Invalid due date.");
   }

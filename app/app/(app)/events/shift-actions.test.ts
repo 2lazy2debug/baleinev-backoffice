@@ -148,6 +148,22 @@ describe("updateShiftAction", () => {
     expect(prisma.eventShift.update).not.toHaveBeenCalled();
   });
 
+  it("carries the shift's Swiss start time to the staffing task's due date", async () => {
+    prisma.eventShift.findUniqueOrThrow.mockResolvedValue({
+      assignments: [{ id: "assignment_1" }],
+      eventDay: { date: new Date("2026-12-11T00:00:00.000Z"), event: { name: "Festival" } },
+    });
+    await updateShiftAction({ error: null }, updateForm({ startTime: "18:00", endTime: "22:00" }));
+    expect(prisma.task.updateMany.mock.calls[0][0].data.dueDate).toEqual(new Date("2026-12-11T17:00:00.000Z"));
+
+    prisma.eventShift.findUniqueOrThrow.mockResolvedValue({
+      assignments: [{ id: "assignment_1" }],
+      eventDay: { date: new Date("2026-06-12T00:00:00.000Z"), event: { name: "Festival" } },
+    });
+    await updateShiftAction({ error: null }, updateForm({ startTime: "18:00", endTime: "22:00" }));
+    expect(prisma.task.updateMany.mock.calls[1][0].data.dueDate).toEqual(new Date("2026-06-12T16:00:00.000Z"));
+  });
+
   it("accepts a time on the quarter-hour grid", async () => {
     const result = await updateShiftAction(
       { error: null },

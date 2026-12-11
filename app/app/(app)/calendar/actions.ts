@@ -10,9 +10,12 @@ import {
   getRequiredString,
   toActionErrorMessage,
 } from "@/lib/server-action-helpers";
+import { parseZurichDateTimeLocal } from "@/lib/zurich-time";
 
 function parseDateTime(raw: string) {
-  const date = new Date(raw);
+  // A datetime-local value is Swiss wall clock; the server runs in UTC.
+  // Strings carrying an offset or Z fall back to the plain parse.
+  const date = parseZurichDateTimeLocal(raw) ?? new Date(raw);
   if (Number.isNaN(date.getTime())) {
     throw new Error("Invalid date and time.");
   }

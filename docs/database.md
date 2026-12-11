@@ -4,6 +4,8 @@ The database uses **PostgreSQL** accessed via **Prisma 6**. The schema is in [`p
 
 Dev workflow: `npm run db:generate` (regenerate the Prisma client) then `npm run db:push` (apply schema changes to the database without migrations).
 
+**Times.** Every `DateTime` column is a true UTC instant. The server runs in UTC but every person types and reads Swiss wall-clock time, so any conversion from a Swiss wall clock to an instant (a `datetime-local` input, a shift's `"18:00"` on an `EventDay`) goes through [`lib/zurich-time.ts`](../app/lib/zurich-time.ts), never `new Date("YYYY-MM-DDTHH:MM")`. Showing an instant uses `timeZone: APP_TIME_ZONE` from the same file. `@db.Date` columns are the exception: day-stamps compared in UTC. Rows written before this rule (`Appointment.startAt`/`endAt`, `Task.dueDate`) were fixed once by migration `20261211180000_zurich_wall_clock_fix`.
+
 ---
 
 ## Entity-Relationship Overview

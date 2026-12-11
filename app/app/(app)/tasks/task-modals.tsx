@@ -7,6 +7,7 @@ import { FormError } from "@/components/form-error";
 import { useCloseOnSuccess } from "@/components/use-close-on-success";
 import { Button, Field, IconButton, Input, Modal, Select, Textarea } from "@/components/ui";
 import { initialActionState } from "@/lib/server-action-helpers";
+import { formatZurichDateTimeLocal } from "@/lib/zurich-time";
 
 import { createTodoTaskAction, updateTodoTaskAction } from "./actions";
 
@@ -153,7 +154,7 @@ export function EditTaskModal({ task, copy, cancelLabel, users, isAdmin }: Props
             <Input
               type="datetime-local"
               name="dueDate"
-              defaultValue={task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ""}
+              defaultValue={task.dueDate ? formatZurichDateTimeLocal(task.dueDate) : ""}
             />
           </Field>
           {isAdmin ? <AssigneeSelect copy={copy} users={users} defaultValue={assigneeId} /> : null}

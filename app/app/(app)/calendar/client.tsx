@@ -7,6 +7,7 @@ import { useEditionReadOnly } from "@/components/edition-read-only";
 import { FormError } from "@/components/form-error";
 import { Badge, Button, Card, CardGrid, Field, Input, Modal, PageHeader, SectionTitle, Textarea, cn, microLabelClasses, nestedSurfaceClasses } from "@/components/ui";
 import { type ActionState } from "@/lib/server-action-helpers";
+import { APP_TIME_ZONE, formatZurichDateTimeLocal } from "@/lib/zurich-time";
 
 type CalendarTask = {
   id: string;
@@ -133,19 +134,8 @@ function formatMinute(minute: number) {
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 }
 
-function formatDateTimeLocalInput(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
+// The server reads a datetime-local value as Swiss time, so the form shows it that way too.
+const formatDateTimeLocalInput = formatZurichDateTimeLocal;
 
 export default function CalendarPageClient({
   copy,
@@ -729,11 +719,11 @@ export default function CalendarPageClient({
                 </div>
                 <div>
                   <p className={microLabelClasses}>{copy.fromLabel}</p>
-                  <p>{new Date(selectedAppointment.startAt).toLocaleString(locale)}</p>
+                  <p>{new Date(selectedAppointment.startAt).toLocaleString(locale, { timeZone: APP_TIME_ZONE })}</p>
                 </div>
                 <div>
                   <p className={microLabelClasses}>{copy.toLabel}</p>
-                  <p>{selectedAppointment.endAt ? new Date(selectedAppointment.endAt).toLocaleString(locale) : "-"}</p>
+                  <p>{selectedAppointment.endAt ? new Date(selectedAppointment.endAt).toLocaleString(locale, { timeZone: APP_TIME_ZONE }) : "-"}</p>
                 </div>
               </div>
             )}

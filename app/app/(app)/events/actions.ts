@@ -8,6 +8,7 @@ import { createUserTask } from "@/lib/tasks";
 import { EventStaffAction, TaskStatus, TaskType, type Prisma } from "@prisma/client";
 import { requireWritableEdition, resolveWritableEditionId } from "@/lib/edition-context";
 import { isEventExpired, isTimelessShiftLocked } from "@/lib/events";
+import { zurichDateTime } from "@/lib/zurich-time";
 import {
   type ActionState,
   getRequiredString,
@@ -88,11 +89,12 @@ function staffShiftTaskFields({
     return { title: `Shift: ${eventName} — ${role ?? "General"} (${date})`, dueDate: undefined };
   }
 
-  const dueDate = new Date(`${date}T${startTime}:00`);
+  // The shift's hours are Swiss wall clock; the server runs in UTC.
+  const dueDate = zurichDateTime(new Date(dayDate), startTime);
 
   return {
     title: `Shift: ${eventName} — ${role ?? "General"} (${date} ${startTime}–${endTime})`,
-    dueDate: Number.isNaN(dueDate.getTime()) ? undefined : dueDate,
+    dueDate: dueDate ?? undefined,
   };
 }
 

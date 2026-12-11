@@ -10,6 +10,7 @@ import { resolveEditionIdOrNull } from "@/lib/edition-context";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { itemTotalsFor, totalsFor } from "@/lib/pos";
 import { formatCurrency } from "@/lib/utils";
+import { APP_TIME_ZONE } from "@/lib/zurich-time";
 
 import { methodLabel, orderMethods, type PosMethod } from "../../pos-methods";
 import { SessionDetailClient, type SaleRow } from "./client";
@@ -67,8 +68,8 @@ export default async function PosSessionDetailPage({ params }: Params) {
   const totals = totalsFor(session.sales, methods);
   const items = itemTotalsFor(session.sales);
 
-  const clock = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { timeStyle: "short" });
-  const stamp = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { dateStyle: "medium", timeStyle: "short" });
+  const clock = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { timeStyle: "short", timeZone: APP_TIME_ZONE });
+  const stamp = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE });
 
   const sales: SaleRow[] = session.sales.map((sale) => ({
     id: sale.id,

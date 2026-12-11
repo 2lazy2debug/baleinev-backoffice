@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { formatExpiry, formatPiece, toDateInputValue } from "@/lib/stock";
 import { decimalToNumber } from "@/lib/utils";
+import { APP_TIME_ZONE } from "@/lib/zurich-time";
 
 import { PageHeader, buttonClasses, compactOnMobileWidths } from "@/components/ui";
 
@@ -38,6 +39,7 @@ export default async function StockHistoryPage() {
   const when = new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", {
     dateStyle: "short",
     timeStyle: "short",
+    timeZone: APP_TIME_ZONE,
   });
 
   return (

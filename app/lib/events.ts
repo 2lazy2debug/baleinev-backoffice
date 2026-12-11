@@ -2,11 +2,14 @@
  * An event is expired once its last shift has finished — derived on every
  * read, never stored, so there is no cron to keep a flag honest.
  *
- * All of this compares in UTC: `EventDay.date` is `@db.Date`, so building the
- * instant from its UTC year/month/date (rather than a local-time read) is
- * what keeps the app's timezone-agnostic day-stamps meaningful. See
- * `lib/stock.ts:46` for the same convention on the read side.
+ * `EventDay.date` is `@db.Date` (a day-stamp at UTC midnight) and shift hours
+ * are Swiss wall clock, so every instant here is built through
+ * `lib/zurich-time.ts` — the server runs in UTC, and reading "22:00" as UTC
+ * would end a shift one or two hours late. See `lib/stock.ts:46` for the
+ * day-stamp convention on the read side.
  */
+
+import { zurichDateTime, zurichWallClockToDate } from "@/lib/zurich-time";
 
 export type ShiftForExpiry = {
   startTime: string | null;
@@ -25,8 +28,11 @@ export type EventForExpiry = {
   days: EventDayForExpiry[];
 };
 
-function endOfUtcDay(date: Date): number {
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999);
+/** Last millisecond of the Zurich calendar day the `@db.Date` stamp names. */
+function endOfZurichDay(date: Date): number {
+  return (
+    zurichWallClockToDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), 0, 0, 1).getTime() - 1
+  );
 }
 
 /**
@@ -35,7 +41,7 @@ function endOfUtcDay(date: Date): number {
  */
 function shiftEndsAt(day: EventDayForExpiry, shift: ShiftForExpiry): number {
   if (shift.noTime || !shift.startTime || !shift.endTime) {
-    return endOfUtcDay(day.date);
+    return endOfZurichDay(day.date);
   }
 
   const [startHour, startMinute] = shift.startTime.split(":").map(Number);
@@ -43,13 +49,7 @@ function shiftEndsAt(day: EventDayForExpiry, shift: ShiftForExpiry): number {
   // endTime <= startTime means the shift crosses midnight into the next day.
   const crossesMidnight = endHour < startHour || (endHour === startHour && endMinute <= startMinute);
 
-  return Date.UTC(
-    day.date.getUTCFullYear(),
-    day.date.getUTCMonth(),
-    day.date.getUTCDate() + (crossesMidnight ? 1 : 0),
-    endHour,
-    endMinute,
-  );
+  return zurichDateTime(day.date, shift.endTime, crossesMidnight ? 1 : 0)?.getTime() ?? endOfZurichDay(day.date);
 }
 
 /** The instant the event's last shift finishes — or end of `endDate` for an event with no shifts. */
@@ -64,7 +64,7 @@ export function eventEndsAt(event: EventForExpiry): Date {
   }
 
   if (instants.length === 0) {
-    return new Date(endOfUtcDay(event.endDate));
+    return new Date(endOfZurichDay(event.endDate));
   }
 
   return new Date(Math.max(...instants));
@@ -82,7 +82,7 @@ export function isEventExpired(event: EventForExpiry, now: Date = new Date()): b
 export function isEventDayPast(day: EventDayForExpiry, now: Date = new Date()): boolean {
   const endsAt =
     day.isOff || day.shifts.length === 0
-      ? endOfUtcDay(day.date)
+      ? endOfZurichDay(day.date)
       : Math.max(...day.shifts.map((shift) => shiftEndsAt(day, shift)));
 
   return endsAt < now.getTime();
